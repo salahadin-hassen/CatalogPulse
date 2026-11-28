@@ -4,7 +4,7 @@ Each milestone ends with: tests green offline, a live run (where a live source
 is involved) with its real numbers recorded, and docs updated. Nothing is
 committed, pushed or deployed without the owner's go-ahead.
 
-## Milestone 1 — Static catalogue pipeline ✅ (this delivery)
+## Milestone 1 — Static catalogue pipeline ✅
 
 | Step | Deliverable | Verified by |
 |---|---|---|
@@ -20,32 +20,45 @@ committed, pushed or deployed without the owner's go-ahead.
 | 10 | CI workflow (Postgres service, ruff, pytest+coverage) | config only; first run on GitHub when pushed |
 | 11 | Live full crawl ×2 + change-detection demonstration | README "Verified results" |
 
-## Milestone 2 — API, export, dashboard
+## Milestone 2 — API, exports, dashboard ✅
 
-- FastAPI (read-only first): `GET /runs`, `/runs/{id}`, `/runs/{id}/events`,
-  `/products?source=&category=&q=`, `/products/{id}/history`, `/changes`.
-- Export: streaming CSV and JSON Lines for products and changes.
-- React + TypeScript + Vite + Tailwind + Lucide dashboard: run list with
-  status, run detail (metrics from the API, never computed client-side from
-  fake data), product table, price history chart, events/failures view, empty
-  states for "no runs yet".
-- Tests: API integration tests on the test DB; Vitest + Testing Library for
-  components; Playwright browser smoke test of the dashboard.
+Delivered:
+- FastAPI: overview, sources, start run (202/404/409), runs (paginated, status filter),
+  run detail with live metrics, run events, products (search, filters, whitelisted sort,
+  pagination), product detail with observation history, categories, changes, data quality,
+  CSV/JSON exports. OpenAPI at `/docs`.
+- Background runs in a thread of the API process, not Redis/RQ (one machine, small
+  sources). One run per source via a PostgreSQL advisory lock shared with the CLI.
+  Interrupted runs are marked `failed` on the next start. **The API must run as a single
+  process.**
+- React, TypeScript, Vite, Tailwind and Lucide dashboard with six sections: Overview, Data
+  sources, Extraction runs, Product explorer, Price monitoring, Data quality. Loading,
+  empty and error states on every screen.
+- Tests: API integration tests on PostgreSQL, Vitest component tests, and a manual
+  Playwright end-to-end check against a running stack.
 
-## Milestone 3 — Background execution and scheduling
+## Milestone 3 — Durable background execution and scheduling ✗ (not built)
 
-- Redis + RQ worker; `POST /runs` enqueues a run for an allowlisted source.
-- One active run per source (DB advisory lock), cancellation flag.
-- Schedules (cron-like, stored per source) executed by a small scheduler process.
-- Docker Compose: db, redis, api, worker, web.
+Not implemented: no separate worker, no queue, no schedules, no Compose stack for an
+app plus a worker. Runs start from the dashboard or the CLI; an external scheduler (cron)
+can call the CLI. If it is ever needed, a worker queue would replace the in-process
+thread in `api/run_manager.py`. The advisory lock already prevents duplicate runs across
+processes.
 
-## Milestone 4 — JavaScript-rendered source
+## Milestone 4 — JavaScript-rendered source ✅
 
-- Playwright adapter for `quotes.toscrape.com/js/` behind `CatalogAdapter`
-  (renders, then hands HTML to the same parse → normalise → persist path).
-- Same guard rules applied to Playwright requests via request interception.
+Delivered as a separate Playwright connector (`catalogpulse quotes`) with JSON/CSV
+output, not behind `CatalogAdapter`: quotes are not products, so they stay out of the
+products schema.
+- Sequential navigation with a page cap (default 10, max 100).
+- Navigation and render timeouts, and bounded retries.
+- robots.txt checked before the browser starts and for every page.
+- Every browser request is routed through the host allowlist. Redirects are resolved hop
+  by hop, and page navigations land on the final URL so relative links and record
+  provenance are correct.
+- Deterministic browser tests against local fixtures.
 
-## Milestone 5 — Monitoring depth
+## Milestone 5 — Monitoring depth ✗ (not built)
 
 - Change alerts (thresholds per source/category), webhook/email delivery.
 - Second static source to prove multi-source operation.

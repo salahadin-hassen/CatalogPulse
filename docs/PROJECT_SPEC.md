@@ -34,13 +34,16 @@ sources. Milestone 1 proves it end to end against the scraping sandbox
    (`succeeded` / `partial` / `failed`) and every counter; failures and
    rejected records are in `extraction_events` with redacted context and the raw
    payload, so nothing is silently dropped.
-4. *(Milestone 2+)* View the same data in a dashboard and export CSV/JSON.
-5. *(Milestone 3+)* Schedule runs via a background worker.
+4. **Use the dashboard.** Start a run and watch it live, explore products and history,
+   follow changes, check data quality, and export CSV/JSON.
+5. **Extract a JavaScript-rendered page.** `catalogpulse quotes` renders
+   quotes.toscrape.com/js/ in headless Chromium and writes JSON/CSV.
+6. *(Not built)* Scheduled runs on a durable background worker.
 
 ## Architecture
 
 ```
-            ┌────────────── catalogpulse.cli (M1) / FastAPI + RQ worker (M2–3) ──────────────┐
+            ┌────────── catalogpulse.cli / FastAPI (runs in a background thread) ────────────┐
             │                                                                                │
             ▼                                                                                │
  pipeline.runner.ExtractionRunner  ── orchestrates one run, owns RunCounters & run status    │
@@ -78,7 +81,8 @@ and register in `sources/__init__.py`; nothing else changes.
 | lxml XPath | Fast, strict, already a transitive standard; no need for BeautifulSoup. |
 | Pydantic v2 | Validation contract between extraction and persistence. |
 | SQLAlchemy 2 + Alembic + psycopg 3 | Parameterised queries, `ON CONFLICT`, savepoints, migrations. |
-| No Redis/RQ/FastAPI/React yet | Not needed to prove the pipeline; added in later milestones. |
+| FastAPI + React dashboard; no Redis/RQ | Runs execute in a thread of a single API process (see README, execution model). A queue was not needed for one machine and small sources. |
+| Playwright for the JavaScript source only | A browser costs far more than an HTTP request, so it's used only where content is rendered by scripts. |
 
 ## Database design
 
@@ -129,11 +133,11 @@ A run is never reported as succeeded because it finished; it must earn it.
 
 | # | Scope |
 |---|---|
-| **1** | Static catalogue pipeline (this milestone): fetch policy, adapter, normalisation, validation, dedup, persistence, snapshots, run metrics, CLI, tests, CI. |
-| 2 | FastAPI read API (runs, products, changes, events) + CSV/JSON export; React/Vite/Tailwind dashboard with honest empty states. |
-| 3 | Redis + RQ worker; trigger runs from API; schedules; Docker Compose for app + worker. |
-| 4 | Playwright adapter for `quotes.toscrape.com/js/` behind the same adapter interface. |
-| 5 | Alerting on price/availability changes; second static source to prove multi-source. |
+| **1** | ✅ Static catalogue pipeline: fetch policy, adapter, normalisation, validation, dedup, persistence, snapshots, run metrics, CLI, tests, CI. |
+| 2 | ✅ FastAPI API + CSV/JSON export; React/Vite/Tailwind dashboard with honest empty states. |
+| 3 | ✗ Not built: durable worker and schedules. (Runs are already triggered from the API, in-process.) |
+| 4 | ✅ Playwright connector for `quotes.toscrape.com/js/` (separate connector, JSON/CSV output, not stored in the products schema). |
+| 5 | ✗ Not built: alerting on price/availability changes; second static source to prove multi-source. |
 
 ## Acceptance criteria (Milestone 1)
 

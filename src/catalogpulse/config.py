@@ -25,7 +25,13 @@ class Settings(BaseSettings):
     backoff_cap_s: float = 20.0
     max_retry_after_s: float = 60.0
     log_json: bool = False
+    # Browser origins allowed to call the API directly (the Vite dev server proxies instead).
+    cors_origins: list[str] = ["http://localhost:5180", "http://127.0.0.1:5180"]
     log_level: str = "INFO"
+    # Browser connector (Playwright). None = Playwright's bundled Chromium; "chrome" = installed Google Chrome.
+    browser_channel: str | None = None
+    browser_nav_timeout_s: float = 20.0
+    browser_render_timeout_s: float = 10.0
 
 
 @lru_cache

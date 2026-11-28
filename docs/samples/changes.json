@@ -1,0 +1,39 @@
+[
+    {
+        "snapshot_id": 2024,
+        "run_id": 4,
+        "observed_at": "2026-11-28T17:19:53.589218+03:00",
+        "product_id": 3,
+        "external_id": "90fa61229261140a",
+        "title": "Tipping the Velvet",
+        "category": "Historical Fiction",
+        "changed_fields": [
+            "availability",
+            "stock_quantity"
+        ],
+        "price": "53.74",
+        "previous_price": null,
+        "price_delta": null,
+        "currency": "GBP",
+        "availability": "in_stock",
+        "previous_availability": "out_of_stock"
+    },
+    {
+        "snapshot_id": 2021,
+        "run_id": 4,
+        "observed_at": "2026-11-28T17:19:52.850692+03:00",
+        "product_id": 1,
+        "external_id": "a897fe39b1053632",
+        "title": "A Light in the Attic",
+        "category": "Poetry",
+        "changed_fields": [
+            "price"
+        ],
+        "price": "51.77",
+        "previous_price": "56.77",
+        "price_delta": "-5.00",
+        "currency": "GBP",
+        "availability": "in_stock",
+        "previous_availability": null
+    }
+]

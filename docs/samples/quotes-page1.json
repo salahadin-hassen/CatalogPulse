@@ -1,0 +1,153 @@
+{
+  "note": "First page (10 of 100 quotes) of the live run of `catalogpulse quotes --max-pages 10` on 2026-11-28. `run` is that run's full summary; `quotes` is truncated for size.",
+  "run": {
+    "source": "quotes_toscrape_js",
+    "start_url": "https://quotes.toscrape.com/js/",
+    "status": "succeeded",
+    "stop_reason": "last_page",
+    "robots": "absent",
+    "max_pages": 10,
+    "pages_visited": 10,
+    "quotes": 100,
+    "rejected": 0,
+    "duplicates": 0,
+    "errors": 0,
+    "blocked_requests": 10,
+    "navigation_retries": 0,
+    "started_at": "2026-11-28T15:08:31.251948+00:00",
+    "finished_at": "2026-11-28T15:08:55.962008+00:00",
+    "duration_ms": 24710
+  },
+  "quotes": [
+    {
+      "page_number": 1,
+      "position": 1,
+      "text": "The world as we have created it is a process of our thinking. It cannot be changed without changing our thinking.",
+      "author": "Albert Einstein",
+      "tags": [
+        "change",
+        "deep-thoughts",
+        "thinking",
+        "world"
+      ],
+      "page_url": "https://quotes.toscrape.com/js/",
+      "extracted_at": "2026-11-28T15:08:36.634133+00:00"
+    },
+    {
+      "page_number": 1,
+      "position": 2,
+      "text": "It is our choices, Harry, that show what we truly are, far more than our abilities.",
+      "author": "J.K. Rowling",
+      "tags": [
+        "abilities",
+        "choices"
+      ],
+      "page_url": "https://quotes.toscrape.com/js/",
+      "extracted_at": "2026-11-28T15:08:36.634133+00:00"
+    },
+    {
+      "page_number": 1,
+      "position": 3,
+      "text": "There are only two ways to live your life. One is as though nothing is a miracle. The other is as though everything is a miracle.",
+      "author": "Albert Einstein",
+      "tags": [
+        "inspirational",
+        "life",
+        "live",
+        "miracle",
+        "miracles"
+      ],
+      "page_url": "https://quotes.toscrape.com/js/",
+      "extracted_at": "2026-11-28T15:08:36.634133+00:00"
+    },
+    {
+      "page_number": 1,
+      "position": 4,
+      "text": "The person, be it gentleman or lady, who has not pleasure in a good novel, must be intolerably stupid.",
+      "author": "Jane Austen",
+      "tags": [
+        "aliteracy",
+        "books",
+        "classic",
+        "humor"
+      ],
+      "page_url": "https://quotes.toscrape.com/js/",
+      "extracted_at": "2026-11-28T15:08:36.634133+00:00"
+    },
+    {
+      "page_number": 1,
+      "position": 5,
+      "text": "Imperfection is beauty, madness is genius and it's better to be absolutely ridiculous than absolutely boring.",
+      "author": "Marilyn Monroe",
+      "tags": [
+        "be-yourself",
+        "inspirational"
+      ],
+      "page_url": "https://quotes.toscrape.com/js/",
+      "extracted_at": "2026-11-28T15:08:36.634133+00:00"
+    },
+    {
+      "page_number": 1,
+      "position": 6,
+      "text": "Try not to become a man of success. Rather become a man of value.",
+      "author": "Albert Einstein",
+      "tags": [
+        "adulthood",
+        "success",
+        "value"
+      ],
+      "page_url": "https://quotes.toscrape.com/js/",
+      "extracted_at": "2026-11-28T15:08:36.634133+00:00"
+    },
+    {
+      "page_number": 1,
+      "position": 7,
+      "text": "It is better to be hated for what you are than to be loved for what you are not.",
+      "author": "André Gide",
+      "tags": [
+        "life",
+        "love"
+      ],
+      "page_url": "https://quotes.toscrape.com/js/",
+      "extracted_at": "2026-11-28T15:08:36.634133+00:00"
+    },
+    {
+      "page_number": 1,
+      "position": 8,
+      "text": "I have not failed. I've just found 10,000 ways that won't work.",
+      "author": "Thomas A. Edison",
+      "tags": [
+        "edison",
+        "failure",
+        "inspirational",
+        "paraphrased"
+      ],
+      "page_url": "https://quotes.toscrape.com/js/",
+      "extracted_at": "2026-11-28T15:08:36.634133+00:00"
+    },
+    {
+      "page_number": 1,
+      "position": 9,
+      "text": "A woman is like a tea bag; you never know how strong it is until it's in hot water.",
+      "author": "Eleanor Roosevelt",
+      "tags": [
+        "misattributed-eleanor-roosevelt"
+      ],
+      "page_url": "https://quotes.toscrape.com/js/",
+      "extracted_at": "2026-11-28T15:08:36.634133+00:00"
+    },
+    {
+      "page_number": 1,
+      "position": 10,
+      "text": "A day without sunshine is like, you know, night.",
+      "author": "Steve Martin",
+      "tags": [
+        "humor",
+        "obvious",
+        "simile"
+      ],
+      "page_url": "https://quotes.toscrape.com/js/",
+      "extracted_at": "2026-11-28T15:08:36.634133+00:00"
+    }
+  ]
+}

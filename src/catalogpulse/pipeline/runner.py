@@ -139,12 +139,16 @@ class ExtractionRunner:
         return asyncio.run(self.run_async())
 
     async def run_async(self) -> int:
+        return await self.execute(self.create_run())
+
+    def create_run(self) -> int:
+        """Register the source and insert a `running` run row; returns its id.
+
+        Split from `execute` so an API can hand the id back before work starts."""
         source_id = ensure_source(self.factory, self.adapter)
-        started = datetime.now(UTC)
-        t0 = time.perf_counter()
         with transaction(self.factory) as s:
             run = ExtractionRun(
-                source_id=source_id, status="running", started_at=started,
+                source_id=source_id, status="running", started_at=datetime.now(UTC),
                 config_snapshot={
                     **self.adapter.definition.to_config(),
                     "user_agent": self.settings.user_agent,
@@ -155,7 +159,13 @@ class ExtractionRunner:
             )
             s.add(run)
             s.flush()
-            run_id = run.id
+            return run.id
+
+    async def execute(self, run_id: int) -> int:
+        with self.factory() as s:
+            run = s.get(ExtractionRun, run_id)
+            source_id = run.source_id
+        t0 = time.perf_counter()
         events = EventLog(self.factory, run_id)
         events.emit("run_started", f"extraction of {self.adapter.definition.slug} started")
 
@@ -163,6 +173,7 @@ class ExtractionRunner:
         guard = UrlGuard(list(self.adapter.definition.allowed_hosts))
         fetcher = Fetcher(guard, self.policy, self.settings.user_agent,
                           transport=self.transport, sleep=self.sleep)
+        self._progress = _ProgressWriter(self, run_id, c, fetcher)
         try:
             async with fetcher:
                 await self._crawl(fetcher, events, c, source_id, run_id)
@@ -171,26 +182,13 @@ class ExtractionRunner:
             events.emit("run_crashed", c.fatal, level="error",
                         context={"traceback": traceback.format_exc()[-4000:]})
 
-        stats = fetcher.stats
-        status, reasons = decide_status(c, stats.failed, self.max_listing_pages is not None)
-        finished = datetime.now(UTC)
+        status, reasons = decide_status(c, fetcher.stats.failed, self.max_listing_pages is not None)
         with transaction(self.factory) as s:
             run = s.get(ExtractionRun, run_id)
+            _apply_counters(run, c, fetcher)
             run.status = status
-            run.finished_at = finished
+            run.finished_at = datetime.now(UTC)
             run.duration_ms = int((time.perf_counter() - t0) * 1000)
-            run.expected_records = c.expected_records
-            run.pages_discovered = c.pages_discovered
-            run.pages_fetched = c.pages_fetched
-            run.requests_made = stats.requests
-            run.requests_failed = stats.failed
-            run.retries = stats.retries
-            run.avg_request_ms = round(stats.avg_request_ms) if stats.avg_request_ms else None
-            for name in ("parse_failures", "records_extracted", "records_valid", "records_invalid",
-                         "records_duplicate", "records_inserted", "records_updated",
-                         "records_unchanged", "records_failed_persist", "price_changes",
-                         "availability_changes", "snapshots_created"):
-                setattr(run, name, getattr(c, name))
             run.error_summary = "; ".join(reasons) or None
         events.emit("run_finished", f"run finished with status {status}",
                     level="info" if status == "succeeded" else "warning",
@@ -249,11 +247,13 @@ class ExtractionRunner:
                 seen_urls.add(purl)
                 product_urls.append(purl)
             url = listing.next_url
+            await self._progress.maybe_write()
         c.unique_products_discovered = len(product_urls)
         c.pages_discovered += len(product_urls)
         events.emit("discovery_finished",
                     f"{c.listing_pages} listing page(s), {len(product_urls)} product page(s)",
                     context={"expected_records": c.expected_records})
+        await self._progress.maybe_write(force=True)
 
         # 2. Product pages: concurrent (bounded by the fetcher), persisted in batches.
         pending: list[ProductRecord] = []
@@ -277,6 +277,7 @@ class ExtractionRunner:
                 if page is None:
                     continue
                 c.pages_fetched += 1
+                await self._progress.maybe_write()
                 record = self._extract(page, events, c)
                 if record is None:
                     continue
@@ -322,3 +323,49 @@ class ExtractionRunner:
             events.emit(f"fetch_failed_{exc.kind.value}", str(exc), level="error", url=url,
                         context={"page_kind": kind, "status": exc.status, "attempts": exc.attempts})
             return None
+
+
+_COUNTER_FIELDS = ("parse_failures", "records_extracted", "records_valid", "records_invalid",
+                   "records_duplicate", "records_inserted", "records_updated", "records_unchanged",
+                   "records_failed_persist", "price_changes", "availability_changes",
+                   "snapshots_created")
+
+
+def _apply_counters(run: ExtractionRun, c: RunCounters, fetcher: Fetcher) -> None:
+    stats = fetcher.stats
+    run.expected_records = c.expected_records
+    run.pages_discovered = c.pages_discovered
+    run.pages_fetched = c.pages_fetched
+    run.requests_made = stats.requests
+    run.requests_failed = stats.failed
+    run.retries = stats.retries
+    run.avg_request_ms = round(stats.avg_request_ms) if stats.avg_request_ms else None
+    for name in _COUNTER_FIELDS:
+        setattr(run, name, getattr(c, name))
+
+
+class _ProgressWriter:
+    """Writes in-flight counters to the run row at most every `interval_s`, so a
+    dashboard can show live progress. Status stays `running` until the end."""
+
+    interval_s = 1.5
+
+    def __init__(self, runner: "ExtractionRunner", run_id: int, c: RunCounters, fetcher: Fetcher):
+        self._runner, self._run_id, self._c, self._fetcher = runner, run_id, c, fetcher
+        self._last = 0.0
+
+    async def maybe_write(self, force: bool = False) -> None:
+        now = time.monotonic()
+        if not force and now - self._last < self.interval_s:
+            return
+        self._last = now
+        await asyncio.to_thread(self._write)
+
+    def _write(self) -> None:
+        try:
+            with transaction(self._runner.factory) as s:
+                run = s.get(ExtractionRun, self._run_id)
+                if run is not None and run.status == "running":
+                    _apply_counters(run, self._c, self._fetcher)
+        except Exception:  # progress is best-effort; final counters are written regardless
+            log.exception("progress write failed", extra={"ctx": {"run_id": self._run_id}})

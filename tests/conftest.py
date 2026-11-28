@@ -46,3 +46,31 @@ def factory(engine):
             "TRUNCATE extraction_events, product_snapshots, products, extraction_runs, sources "
             "RESTART IDENTITY CASCADE"))
     return make_session_factory(engine)
+
+
+def _browser_available() -> str | None:
+    """Return a reason the browser can't run, or None if it can."""
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        return "playwright not installed (pip install -e '.[browser]')"
+    channel = os.environ.get("CATALOGPULSE_BROWSER_CHANNEL") or None
+    try:
+        with sync_playwright() as p:
+            p.chromium.launch(headless=True, channel=channel).close()
+    except Exception as exc:  # missing browser binary etc.
+        return f"no launchable browser (channel={channel}): {str(exc).splitlines()[0]}"
+    return None
+
+
+def pytest_collection_modifyitems(config, items):
+    browser_items = [i for i in items if i.get_closest_marker("browser")]
+    if not browser_items:
+        return
+    reason = _browser_available()
+    if reason is None:
+        return
+    if os.environ.get("CATALOGPULSE_REQUIRE_BROWSER") == "1":  # CI: never skip silently
+        raise pytest.UsageError(f"browser tests required but cannot run: {reason}")
+    for item in browser_items:
+        item.add_marker(pytest.mark.skip(reason=reason))

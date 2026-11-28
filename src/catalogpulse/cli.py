@@ -7,6 +7,7 @@
     catalogpulse runs                          # recent runs
     catalogpulse report <run_id>               # stored metrics for one run
     catalogpulse changes [--run <run_id>]      # price/availability changes
+    catalogpulse quotes --max-pages 3          # JavaScript-rendered source via Playwright
 """
 
 import argparse
@@ -104,8 +105,17 @@ def cmd_run(args) -> int:
     settings = get_settings()
     factory = make_session_factory(make_engine(settings.database_url))
     adapter = get_adapter(args.source)
+    from catalogpulse.pipeline.locks import SourceBusy, SourceRunLock
+    from catalogpulse.pipeline.runner import ensure_source
+
+    engine = factory.kw["bind"]
     runner = ExtractionRunner(adapter, factory, settings, max_listing_pages=args.max_pages)
-    run_id = runner.run()
+    try:
+        with SourceRunLock(engine, ensure_source(factory, adapter)):
+            run_id = runner.run()
+    except SourceBusy as exc:
+        print(f"refusing to start: {exc}", file=sys.stderr)
+        return 4
     with factory() as s:
         print(render_report(s, run_id))
         status = s.get(ExtractionRun, run_id).status
@@ -157,6 +167,53 @@ def cmd_changes(args) -> int:
     return 0
 
 
+def build_quote_extractor(settings):
+    """Factory (patched in tests to serve local fixtures through the browser)."""
+    from catalogpulse.browser.extractor import QuoteExtractor
+
+    return QuoteExtractor(settings)
+
+
+def cmd_quotes(args) -> int:
+    from datetime import UTC, datetime
+
+    from catalogpulse.browser.output import write_csv, write_json
+
+    settings = get_settings()
+    extractor = build_quote_extractor(settings)
+    try:
+        result = extractor.run(args.max_pages)
+    except ValueError as exc:
+        print(f"refusing to start: {exc}", file=sys.stderr)
+        return 2
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    out = Path(args.out_dir)
+    written = []
+    if args.format in ("json", "both"):
+        written.append(write_json(result, out / f"quotes-{stamp}.json"))
+    if args.format in ("csv", "both"):
+        written.append(write_csv(result, out / f"quotes-{stamp}.csv"))
+    s = result.summary()
+    print(f"Quotes · {extractor.definition.name} · status: {s['status'].upper()}")
+    print(f"  pages visited {s['pages_visited']} of max {s['max_pages']} "
+          f"(stopped: {s['stop_reason']}), duration {s['duration_ms'] / 1000:.1f}s")
+    print(f"  quotes {s['quotes']}, rejected {s['rejected']}, duplicates {s['duplicates']}, "
+          f"errors {s['errors']}, blocked off-domain requests {s['blocked_requests']}, "
+          f"navigation retries {s['navigation_retries']}, robots.txt {s['robots']}")
+    for e in result.errors:
+        print(f"  error [{e['kind']}] {e['message']} ({e['url']})")
+    for path in written:
+        print(f"  wrote {path}")
+    return {"succeeded": 0, "partial": 3}.get(result.status, 1)
+
+
+def cmd_serve(args) -> int:
+    import uvicorn
+
+    uvicorn.run("catalogpulse.api.app:app", host=args.host, port=args.port, log_level="info")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     settings = get_settings()
     configure_logging(settings.log_level, settings.log_json)
@@ -179,6 +236,16 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--run", type=int, default=None)
     p.add_argument("--limit", type=int, default=50)
     p.set_defaults(fn=cmd_changes)
+    p = sub.add_parser("quotes", help="extract quotes.toscrape.com/js/ with a headless browser")
+    p.add_argument("--max-pages", type=int, default=None,
+                   help="page limit (default 10, max 100); the site has 10 pages")
+    p.add_argument("--out-dir", default="exports/quotes")
+    p.add_argument("--format", choices=["json", "csv", "both"], default="both")
+    p.set_defaults(fn=cmd_quotes)
+    p = sub.add_parser("serve", help="run the API (and the built dashboard, if present)")
+    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--port", type=int, default=8100)
+    p.set_defaults(fn=cmd_serve)
     args = parser.parse_args(argv)
     return args.fn(args)
 
