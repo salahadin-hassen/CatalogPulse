@@ -8,7 +8,7 @@ import { useResource } from "../hooks";
 
 /* ------------------------------------------------------------------ data */
 
-const TESTS = 136 + 23;
+const TESTS = 138 + 23;
 
 /** Live figures: overview, latest full run, and the catalogue's categories. */
 function useInstance() {

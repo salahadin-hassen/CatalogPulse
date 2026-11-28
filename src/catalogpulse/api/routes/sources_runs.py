@@ -5,7 +5,7 @@ from sqlalchemy import func, select
 
 from catalogpulse.api.deps import DB, Manager, PageNo, PageSize
 from catalogpulse.api.queries import count_and_page, run_detail, run_summary
-from catalogpulse.api.run_manager import SourceBusy, SourcePaused, UnknownSource
+from catalogpulse.api.run_manager import CoolingDown, SourceBusy, SourcePaused, UnknownSource
 from catalogpulse.api.schemas import (
     ErrorOut,
     EventOut,
@@ -54,7 +54,7 @@ def list_sources(db: DB) -> list[SourceOut]:
 
 
 @router.post("/sources/{slug}/runs", status_code=202, response_model=StartRunOut,
-             responses={404: {"model": ErrorOut}, 409: {"model": ErrorOut}})
+             responses={404: {"model": ErrorOut}, 409: {"model": ErrorOut}, 429: {"model": ErrorOut}})
 def start_run(slug: str, manager: Manager, body: StartRunIn | None = None) -> StartRunOut:
     """Start an extraction in the background. Only registry sources can run; there is
     no way to pass a URL. Returns 409 if the source already has a run in progress."""
@@ -64,6 +64,8 @@ def start_run(slug: str, manager: Manager, body: StartRunIn | None = None) -> St
         raise HTTPException(404, f"unknown source {slug!r}") from None
     except SourceBusy:
         raise HTTPException(409, "an extraction for this source is already in progress") from None
+    except CoolingDown as exc:
+        raise HTTPException(429, str(exc), headers={"Retry-After": str(exc.retry_after_s)}) from None
     except SourcePaused as exc:
         raise HTTPException(409, str(exc)) from None
     return StartRunOut(run_id=run_id, status="running")

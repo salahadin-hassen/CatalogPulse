@@ -329,3 +329,24 @@ def test_transport_failure_during_api_run_is_recorded(h):
     h.site.sequences[url] = [httpx.ConnectError("boom"), httpx.ConnectError("boom")]
     run = h.run()
     assert run["status"] == "partial" and run["retries"] >= 1 and run["requests_failed"] == 1
+
+
+def test_run_cooldown_blocks_back_to_back_runs(factory):
+    settings = Settings(database_url=TEST_DB_URL, max_retries=0, run_cooldown_s=600)
+    site = catalogue()
+    manager = RunManager(factory.kw["bind"], factory, settings,
+                         transport_factory=site.transport, sleep=no_sleep)
+    with TestClient(create_app(settings, run_manager=manager, serve_frontend=False)) as client:
+        first = client.post("/api/sources/books_toscrape/runs")
+        assert first.status_code == 202
+        manager.wait_all(30)
+        again = client.post("/api/sources/books_toscrape/runs")
+        assert again.status_code == 429
+        assert "try again in" in again.json()["detail"]
+        assert 0 < int(again.headers["retry-after"]) <= 600
+
+
+def test_platform_database_urls_use_psycopg():
+    for given in ("postgres://u:p@db:5432/x", "postgresql://u:p@db:5432/x"):
+        assert Settings(database_url=given).database_url == "postgresql+psycopg://u:p@db:5432/x"
+    assert Settings(database_url="postgresql+psycopg://u@h/x").database_url == "postgresql+psycopg://u@h/x"

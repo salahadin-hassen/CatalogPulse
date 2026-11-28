@@ -6,6 +6,7 @@ environment; nothing sensitive is stored in source control.
 
 from functools import lru_cache
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from catalogpulse import __version__
@@ -32,6 +33,18 @@ class Settings(BaseSettings):
     browser_channel: str | None = None
     browser_nav_timeout_s: float = 20.0
     browser_render_timeout_s: float = 10.0
+    # Minimum seconds between runs of one source started from the API. 0 = no limit
+    # (local use). A public deployment sets this so visitors can't crawl back to back.
+    run_cooldown_s: int = 0
+
+    @field_validator("database_url")
+    @classmethod
+    def _psycopg_driver(cls, v: str) -> str:
+        """Hosting platforms hand out postgres:// or postgresql:// URLs; use psycopg 3."""
+        for prefix in ("postgres://", "postgresql://"):
+            if v.startswith(prefix):
+                return "postgresql+psycopg://" + v[len(prefix):]
+        return v
 
 
 @lru_cache

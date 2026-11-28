@@ -224,7 +224,7 @@ recorded changes, and the first page of the live quotes run.
 ## Testing
 
 ```bash
-.venv/bin/pytest --cov                    # 136 tests; uses the catalogpulse_test database
+.venv/bin/pytest --cov                    # 138 tests; uses the catalogpulse_test database
 .venv/bin/ruff check src tests migrations
 cd web && npx tsc -b && npm test && npm run build   # 23 frontend tests
 ```

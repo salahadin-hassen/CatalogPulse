@@ -36,6 +36,12 @@ class SourcePaused(RuntimeError):
     pass
 
 
+class CoolingDown(RuntimeError):
+    def __init__(self, retry_after_s: int):
+        super().__init__(f"the last run started recently; try again in {retry_after_s} s")
+        self.retry_after_s = retry_after_s
+
+
 class RunManager:
     def __init__(self, engine: Engine, factory: sessionmaker[Session], settings: Settings, *,
                  transport_factory: Callable[[], httpx.AsyncBaseTransport] | None = None,
@@ -57,6 +63,7 @@ class RunManager:
         except RuntimeError as exc:
             raise SourcePaused(str(exc)) from exc
 
+        self._check_cooldown(source_id)
         lock = SourceRunLock(self.engine, source_id).acquire_or_raise()  # may raise SourceBusy
         try:
             kwargs = {"max_listing_pages": max_listing_pages}
@@ -94,6 +101,19 @@ class RunManager:
         t = self._threads.get(run_id)
         if t:
             t.join(timeout)
+
+    def _check_cooldown(self, source_id: int) -> None:
+        cooldown = self.settings.run_cooldown_s
+        if cooldown <= 0:
+            return
+        with self.factory() as s:
+            last = s.scalar(select(ExtractionRun.started_at).where(ExtractionRun.source_id == source_id)
+                            .order_by(ExtractionRun.started_at.desc()).limit(1))
+        if last is None:
+            return
+        waited = (datetime.now(UTC) - last).total_seconds()
+        if waited < cooldown:
+            raise CoolingDown(int(cooldown - waited) + 1)
 
     def wait_all(self, timeout: float | None = None) -> None:
         for t in list(self._threads.values()):
@@ -133,4 +153,4 @@ class RunManager:
                                   level="error", message=reason, context={}))
 
 
-__all__ = ["RunManager", "SourceBusy", "SourcePaused", "Source", "UnknownSource"]
+__all__ = ["CoolingDown", "RunManager", "SourceBusy", "SourcePaused", "Source", "UnknownSource"]
