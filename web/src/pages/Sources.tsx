@@ -46,7 +46,7 @@ function SourceCard({ source: s, onStarted }: { source: SourceOut; onStarted: ()
     try {
       const res = await api.startRun(s.slug, scope ? Number(scope) : null);
       onStarted();
-      navigate(`/runs/${res.run_id}`, { state: { justStarted: true } });
+      navigate(`/app/runs/${res.run_id}`, { state: { justStarted: true } });
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "The run could not be started.");
       onStarted();
@@ -57,10 +57,11 @@ function SourceCard({ source: s, onStarted }: { source: SourceOut; onStarted: ()
 
   return (
     <Panel
+      flush
       title={
-        <span className="flex items-center gap-3">
+        <span className="flex items-baseline gap-3">
           {s.name}
-          <span className="rounded border border-rule px-1.5 py-0.5 text-xs font-normal text-muted">{s.source_type.replace("_", " ")}</span>
+          <span className="text-sm font-normal text-faint">{s.source_type === "static_html" ? "Static HTML" : s.source_type}</span>
         </span>
       }
       aside={
@@ -69,8 +70,8 @@ function SourceCard({ source: s, onStarted }: { source: SourceOut; onStarted: ()
         </a>
       }
     >
-      <div className="grid gap-8 lg:grid-cols-[1fr_340px]">
-        <div>
+      <div className="grid lg:grid-cols-[1fr_340px] lg:divide-x lg:divide-rule max-lg:divide-y max-lg:divide-rule">
+        <div className="p-5 lg:pr-6">
           <dl className="grid grid-cols-2 gap-6 sm:grid-cols-4">
             <Figure label="Products stored" value={int(s.product_count)} />
             <Figure label="Runs" value={int(s.run_count)} />
@@ -79,14 +80,14 @@ function SourceCard({ source: s, onStarted }: { source: SourceOut; onStarted: ()
           </dl>
           <div className="mt-6 space-y-2 text-sm text-muted">
             <p className="flex items-start gap-2">
-              <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-cyan" />
+              <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" />
               <span>
                 Allowed hosts: <span className="text-ink">{s.allowed_hosts.join(", ")}</span>. Redirects to any other host are blocked; robots.txt is checked on every run.
               </span>
             </p>
             {s.terms && (
               <p className="flex items-start gap-2">
-                <CheckCircle2 aria-hidden className="mt-0.5 size-4 shrink-0 text-cyan" />
+                <CheckCircle2 aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" />
                 <span>{s.terms}</span>
               </p>
             )}
@@ -95,7 +96,7 @@ function SourceCard({ source: s, onStarted }: { source: SourceOut; onStarted: ()
             {s.last_run ? (
               <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted">
                 Last run
-                <Link to={`/runs/${s.last_run.id}`} className="font-medium text-cyan hover:underline">
+                <Link to={`/app/runs/${s.last_run.id}`} className="font-medium text-accent hover:underline">
                   #{s.last_run.id}
                 </Link>
                 <StatusBadge status={s.last_run.status} />
@@ -109,12 +110,12 @@ function SourceCard({ source: s, onStarted }: { source: SourceOut; onStarted: ()
           </div>
         </div>
 
-        <div className="rounded-md border border-rule bg-night/60 p-4">
-          <h3 className="font-medium">Start an extraction</h3>
+        <div className="p-5 lg:pl-6">
+          <h3 className="font-semibold">Start an extraction</h3>
           {running ? (
             <div className="mt-3 space-y-3 text-sm">
               <p className="text-muted">Run #{s.active_run_id} is in progress. A source runs one extraction at a time.</p>
-              <Link to={`/runs/${s.active_run_id}`} className="btn-quiet">
+              <Link to={`/app/runs/${s.active_run_id}`} className="btn-quiet">
                 Watch run #{s.active_run_id}
               </Link>
             </div>

@@ -23,28 +23,29 @@ export function RunTimeline({ points, activeProgress }: { points: TrendPoint[]; 
           return (
             <Link
               key={p.run_id}
-              to={`/runs/${p.run_id}`}
+              to={`/app/runs/${p.run_id}`}
               onMouseEnter={() => setHover(i)}
               onFocus={() => setHover(i)}
               aria-label={`Run ${p.run_id}, ${p.status}, ${p.records_valid} records`}
-              className={`group flex min-w-[18px] max-w-14 flex-1 flex-col-reverse rounded-[3px] ${hover === i ? "opacity-100" : "opacity-85"}`}
+              className={`group flex min-w-[18px] max-w-14 flex-1 flex-col-reverse gap-px rounded-[3px] transition-opacity ${p.sample ? "opacity-50" : ""} ${hover !== null && hover !== i ? "opacity-60" : ""}`}
               style={{ height: H }}
             >
               {failed || p.records_valid === 0 ? (
                 <span className="block h-1 w-full rounded-full bg-bad" />
               ) : (
                 <>
-                  <span className="block w-full rounded-b-[3px] bg-[#2b4a6b]" style={{ height: seg(unchanged) }} />
-                  <span className="block w-full bg-warn" style={{ height: seg(p.records_updated) }} />
-                  <span className={`block w-full rounded-t-[3px] bg-cyan ${p.sample ? "opacity-60" : ""}`} style={{ height: Math.max(seg(p.records_inserted), p.records_inserted ? 2 : 0) }} />
+                  <span className="block w-full rounded-b-[3px] bg-series-same" style={{ height: seg(unchanged) }} />
+                  {/* a handful of changes among 1,000 records still gets a visible sliver */}
+                  <span className="block w-full bg-series-changed" style={{ height: p.records_updated ? Math.max(seg(p.records_updated), 3) : 0 }} />
+                  <span className="block w-full rounded-t-[3px] bg-series-new" style={{ height: p.records_inserted ? Math.max(seg(p.records_inserted), 3) : 0 }} />
                 </>
               )}
             </Link>
           );
         })}
         {activeProgress !== undefined && activeProgress !== null && (
-          <div className="relative min-w-[18px] max-w-14 flex-1 rounded-[3px] border border-dashed border-cyan/60" style={{ height: H }} aria-label="Run in progress">
-            <div className="absolute inset-x-0 bottom-0 rounded-b-[3px] bg-cyan/30" style={{ height: `${activeProgress * 100}%` }} />
+          <div className="relative min-w-[18px] max-w-14 flex-1 rounded-[3px] border border-dashed border-accent/60" style={{ height: H }} aria-label="Run in progress">
+            <div className="absolute inset-x-0 bottom-0 rounded-b-[3px] bg-series-new/45" style={{ height: `${activeProgress * 100}%` }} />
           </div>
         )}
       </div>
@@ -60,9 +61,10 @@ export function RunTimeline({ points, activeProgress }: { points: TrendPoint[]; 
           <span />
         )}
         <ul className="flex gap-4 text-xs text-muted">
-          <li className="flex items-center gap-1.5"><span className="size-2 rounded-sm bg-cyan" /> New</li>
-          <li className="flex items-center gap-1.5"><span className="size-2 rounded-sm bg-warn" /> Changed</li>
-          <li className="flex items-center gap-1.5"><span className="size-2 rounded-sm bg-[#2b4a6b]" /> Unchanged</li>
+          <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-series-new" /> New</li>
+          <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-series-changed" /> Changed</li>
+          <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-series-same" /> Unchanged</li>
+          <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-muted opacity-50" /> Faded: sample run</li>
         </ul>
       </div>
     </div>
@@ -96,24 +98,24 @@ export function PriceHistory({ history, currency }: { history: SnapshotOut[]; cu
     <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={`Price history over ${history.length} observations`}>
       {ticks.map((t) => (
         <g key={t}>
-          <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} stroke="#22314b" />
-          <text x={pad.l - 8} y={y(t) + 4} textAnchor="end" fontSize="11" fill="#8796b0">
+          <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} stroke="var(--color-rule)" />
+          <text x={pad.l - 8} y={y(t) + 4} textAnchor="end" fontSize="11" fill="var(--color-muted)">
             {money(t, currency)}
           </text>
         </g>
       ))}
-      <path d={d} fill="none" stroke="#38c6de" strokeWidth="2" />
+      <path d={d} fill="none" stroke="var(--color-data)" strokeWidth="2" />
       {history.map((h, i) => {
         const changed = h.changed_fields.includes("price");
         return (
           <g key={`${h.run_id}-${i}`}>
-            <circle cx={x(i)} cy={y(Number(h.price))} r={changed ? 5 : 3} fill={changed ? "#e3b04f" : "#38c6de"} stroke="#131f33" strokeWidth="2">
+            <circle cx={x(i)} cy={y(Number(h.price))} r={changed ? 5 : 3} fill={changed ? "var(--color-warn)" : "var(--color-data)"} stroke="var(--color-panel)" strokeWidth="2">
               <title>
                 Run #{h.run_id}: {money(h.price, currency)}
                 {h.previous_price ? ` (was ${money(h.previous_price, currency)})` : ""}
               </title>
             </circle>
-            <text x={x(i)} y={H - 6} textAnchor="middle" fontSize="11" fill="#5d6c88">
+            <text x={x(i)} y={H - 6} textAnchor="middle" fontSize="11" fill="var(--color-faint)">
               #{h.run_id}
             </text>
           </g>
@@ -130,7 +132,7 @@ export function RateColumns({ items }: { items: { key: string; label: string; ra
     <div className="flex items-end gap-[5px] overflow-x-auto" style={{ height: H + 22 }}>
       {items.map((it) => {
         const r = it.rate ?? 0;
-        const color = it.rate === null ? "bg-rule" : r >= 0.999 ? "bg-ok" : r >= 0.95 ? "bg-warn" : "bg-bad";
+        const color = it.rate === null ? "bg-rule" : r >= 0.999 ? "bg-series-same" : r >= 0.95 ? "bg-series-changed" : "bg-bad";
         const bar = (
           <div className="flex w-7 shrink-0 flex-col items-center gap-1" title={`${it.label}: ${it.rate === null ? "no data" : `${(r * 100).toFixed(1)}%`}`}>
             <div className="flex w-full items-end rounded-[3px] bg-rule/50" style={{ height: H }}>

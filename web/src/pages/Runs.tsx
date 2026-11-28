@@ -1,5 +1,5 @@
 import { ExternalLink } from "lucide-react";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { api, type RunStatus } from "../api";
 import { Empty, ErrorState, Figure, Loading, Meter, PageHeader, Pager, Panel, StatusBadge, rateTone } from "../components/ui";
@@ -47,7 +47,7 @@ export function RunsPage() {
           runs.error ? <ErrorState error={runs.error} onRetry={runs.reload} /> : <Loading />
         ) : runs.data.items.length === 0 ? (
           <Empty title={status ? `No ${status} runs` : "No runs yet"}>
-            {status ? "Try another status filter." : <Link className="text-cyan hover:underline" to="/sources">Start one from Data sources.</Link>}
+            {status ? "Try another status filter." : <Link className="text-accent hover:underline" to="/app/sources">Start one from Data sources.</Link>}
           </Empty>
         ) : (
           <>
@@ -72,7 +72,7 @@ export function RunsPage() {
                   {runs.data.items.map((r) => (
                     <tr key={r.id}>
                       <td className="whitespace-nowrap">
-                        <Link className="font-medium text-cyan hover:underline" to={`/runs/${r.id}`}>
+                        <Link className="font-medium text-accent hover:underline" to={`/app/runs/${r.id}`}>
                           #{r.id}
                         </Link>
                         {r.sample && <span className="ml-2 text-xs text-faint">sample</span>}
@@ -144,16 +144,16 @@ export function RunDetailPage() {
           </span>
         }
         actions={
-          <Link to={`/changes?run_id=${r.id}`} className="btn-quiet">
+          <Link to={`/app/changes?run_id=${r.id}`} className="btn-quiet">
             Changes in this run
           </Link>
         }
       />
 
       {running && (
-        <Panel className="mb-6 border-cyan/30">
+        <section aria-label="Progress" className="mb-8 border-l-2 border-accent pl-5">
           <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
-            <span className="font-medium text-cyan">Extraction in progress</span>
+            <span className="font-medium text-accent">Extraction in progress</span>
             <span className="tabular-nums text-muted">
               {int(r.pages_fetched)} of {int(r.pages_discovered)} pages discovered so far ({pct(r.progress)})
             </span>
@@ -164,46 +164,40 @@ export function RunDetailPage() {
           <p className="mt-3 text-xs text-faint">
             Counters update every couple of seconds. Pages discovered grows while listing pages are being followed, then holds steady.
           </p>
-        </Panel>
+        </section>
       )}
 
       {r.error_summary && !running && (
-        <div role="status" className={`mb-6 rounded-lg border px-5 py-4 text-sm ${r.status === "failed" ? "border-bad/40 bg-bad/10" : "border-warn/40 bg-warn/10"}`}>
-          <p className="font-medium">{r.status === "failed" ? "Why this run failed" : "Why this run is partial"}</p>
+        <div role="status" className={`mb-8 border-l-2 pl-5 text-sm ${r.status === "failed" ? "border-bad" : "border-warn"}`}>
+          <p className={`font-medium ${r.status === "failed" ? "text-bad" : "text-warn"}`}>{r.status === "failed" ? "Why this run failed" : "Why this run is partial"}</p>
           <p className="mt-1 text-muted">{r.error_summary}</p>
         </div>
       )}
 
-      <div className="mb-6 grid gap-6 lg:grid-cols-3">
-        <Panel title="Crawl">
-          <dl className="grid grid-cols-2 gap-5">
-            <Figure label="Pages fetched" value={`${int(r.pages_fetched)}/${int(r.pages_discovered)}`} tone={rateTone(r.extraction_success_rate)} note={`${pct(r.extraction_success_rate)} success`} />
-            <Figure label="HTTP requests" value={int(r.requests_made)} note={r.avg_request_ms ? `avg ${r.avg_request_ms} ms` : undefined} />
-            <Figure label="Failed requests" value={int(r.requests_failed)} tone={r.requests_failed ? "bad" : undefined} />
-            <Figure label="Retries" value={int(r.retries)} tone={r.retries ? "warn" : undefined} />
-          </dl>
-        </Panel>
-        <Panel title="Records">
-          <dl className="grid grid-cols-2 gap-5">
-            <Figure label="Extracted" value={int(r.records_extracted)} note={r.expected_records ? `Source lists ${int(r.expected_records)}` : undefined} />
-            <Figure label="Valid" value={int(r.records_valid)} tone={rateTone(r.validation_success_rate)} note={`${pct(r.validation_success_rate)} validation`} />
-            <Figure label="Rejected" value={int(r.records_invalid + r.parse_failures)} tone={r.records_invalid + r.parse_failures ? "bad" : undefined} note={`${int(r.parse_failures)} parse, ${int(r.records_invalid)} validation`} />
-            <Figure label="Duplicates skipped" value={int(r.records_duplicate)} />
-          </dl>
-        </Panel>
-        <Panel title="Stored">
-          <dl className="grid grid-cols-2 gap-5">
-            <Figure label="New products" value={int(r.records_inserted)} tone={r.records_inserted ? "cyan" : undefined} />
-            <Figure label="Updated" value={int(r.records_updated)} note={`${int(r.records_unchanged)} unchanged`} />
-            <Figure label="Price / stock changes" value={`${int(r.price_changes)} / ${int(r.availability_changes)}`} tone={r.price_changes + r.availability_changes ? "warn" : undefined} />
-            <Figure
-              label="Completeness"
-              value={pct(r.completeness_rate)}
-              tone={rateTone(r.completeness_rate)}
-              note={r.completeness_rate === null ? (r.sample ? "Not checked for samples" : "Not available yet") : `${int(persisted)} stored, ${int(r.snapshots_created)} snapshots`}
-            />
-          </dl>
-        </Panel>
+      <div className="surface mb-10 grid lg:grid-cols-3 lg:divide-x lg:divide-rule max-lg:divide-y max-lg:divide-rule">
+        <MetricGroup title="Crawl">
+          <Figure label="Pages fetched" value={`${int(r.pages_fetched)}/${int(r.pages_discovered)}`} tone={rateTone(r.extraction_success_rate)} note={`${pct(r.extraction_success_rate)} success`} />
+          <Figure label="HTTP requests" value={int(r.requests_made)} note={r.avg_request_ms ? `avg ${r.avg_request_ms} ms` : undefined} />
+          <Figure label="Failed requests" value={int(r.requests_failed)} tone={r.requests_failed ? "bad" : undefined} />
+          <Figure label="Retries" value={int(r.retries)} tone={r.retries ? "warn" : undefined} />
+        </MetricGroup>
+        <MetricGroup title="Records">
+          <Figure label="Extracted" value={int(r.records_extracted)} note={r.expected_records ? `Source lists ${int(r.expected_records)}` : undefined} />
+          <Figure label="Valid" value={int(r.records_valid)} tone={rateTone(r.validation_success_rate)} note={`${pct(r.validation_success_rate)} validation`} />
+          <Figure label="Rejected" value={int(r.records_invalid + r.parse_failures)} tone={r.records_invalid + r.parse_failures ? "bad" : undefined} note={`${int(r.parse_failures)} parse, ${int(r.records_invalid)} validation`} />
+          <Figure label="Duplicates skipped" value={int(r.records_duplicate)} />
+        </MetricGroup>
+        <MetricGroup title="Stored">
+          <Figure label="New products" value={int(r.records_inserted)} />
+          <Figure label="Updated" value={int(r.records_updated)} note={`${int(r.records_unchanged)} unchanged`} />
+          <Figure label="Price / stock changes" value={`${int(r.price_changes)} / ${int(r.availability_changes)}`} tone={r.price_changes + r.availability_changes ? "warn" : undefined} />
+          <Figure
+            label="Completeness"
+            value={pct(r.completeness_rate)}
+            tone={rateTone(r.completeness_rate)}
+            note={r.completeness_rate === null ? (r.sample ? "Not checked for samples" : "Not available yet") : `${int(persisted)} stored, ${int(r.snapshots_created)} snapshots`}
+          />
+        </MetricGroup>
       </div>
 
       <Panel
@@ -247,7 +241,7 @@ export function RunDetailPage() {
                       <td className="min-w-[320px]">
                         <p>{e.message}</p>
                         {e.url && (
-                          <a href={e.url} target="_blank" rel="noreferrer" className="mt-0.5 inline-flex max-w-full items-center gap-1 truncate text-xs text-muted hover:text-cyan">
+                          <a href={e.url} target="_blank" rel="noreferrer" className="mt-0.5 inline-flex max-w-full items-center gap-1 truncate text-xs text-muted hover:text-accent">
                             <span className="truncate">{e.url}</span> <ExternalLink aria-hidden className="size-3 shrink-0" />
                           </a>
                         )}
@@ -275,5 +269,14 @@ export function RunDetailPage() {
         )}
       </Panel>
     </>
+  );
+}
+
+function MetricGroup({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="p-5">
+      <h2 className="mb-4 text-sm font-semibold">{title}</h2>
+      <dl className="grid grid-cols-2 gap-x-5 gap-y-5">{children}</dl>
+    </section>
   );
 }

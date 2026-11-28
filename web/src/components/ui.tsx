@@ -1,60 +1,68 @@
-import { AlertTriangle, ChevronLeft, ChevronRight, Inbox, Loader2, RefreshCw } from "lucide-react";
+import { AlertTriangle, ChevronLeft, ChevronRight, Loader2, RefreshCw } from "lucide-react";
 import type { ReactNode } from "react";
 import type { RunStatus } from "../api";
 
 export function PageHeader({ title, intro, actions }: { title: string; intro?: ReactNode; actions?: ReactNode }) {
   return (
-    <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
-      <div className="max-w-2xl">
-        <h1 className="text-display font-semibold">{title}</h1>
-        {intro && <p className="mt-2 text-[15px] leading-relaxed text-muted">{intro}</p>}
+    <header className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 border-b border-rule pb-6">
+      <div className="min-w-0 max-w-2xl">
+        <h1 className="text-[2.125rem] leading-tight font-semibold tracking-[-0.03em]">{title}</h1>
+        {intro && <div className="mt-2 text-[15px] leading-relaxed text-muted">{intro}</div>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
   );
 }
 
+/**
+ * A titled block. The heading sits above the content, not in a header bar, so
+ * a page reads as sections rather than a stack of cards. `flush` content
+ * (tables, lists) goes edge to edge inside the surface.
+ */
 export function Panel({
   title,
   aside,
   children,
   className = "",
   flush = false,
+  bare = false,
 }: {
   title?: ReactNode;
   aside?: ReactNode;
   children: ReactNode;
   className?: string;
   flush?: boolean;
+  bare?: boolean;
 }) {
   return (
-    <section className={`rounded-lg border border-rule bg-panel ${className}`}>
-      {title && (
-        <div className="flex items-center justify-between gap-3 border-b border-rule px-5 py-3.5">
-          <h2 className="text-[15px] font-semibold">{title}</h2>
+    <section className={className}>
+      {(title || aside) && (
+        <div className="mb-3 flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          {title && <h2 className="text-base font-semibold">{title}</h2>}
           {aside && <div className="text-sm text-muted">{aside}</div>}
         </div>
       )}
-      <div className={flush ? "" : "p-5"}>{children}</div>
+      {bare ? children : <div className={`surface ${flush ? "overflow-hidden" : "p-5"}`}>{children}</div>}
     </section>
   );
 }
 
 const STATUS: Record<RunStatus, { label: string; cls: string }> = {
-  running: { label: "Running", cls: "text-cyan border-cyan/40 bg-cyan/10" },
-  succeeded: { label: "Succeeded", cls: "text-ok border-ok/35 bg-ok/10" },
-  partial: { label: "Partial", cls: "text-warn border-warn/40 bg-warn/10" },
-  failed: { label: "Failed", cls: "text-bad border-bad/40 bg-bad/10" },
+  running: { label: "Running", cls: "text-accent" },
+  succeeded: { label: "Succeeded", cls: "text-ink [&>span]:text-ok" },
+  partial: { label: "Partial", cls: "text-warn" },
+  failed: { label: "Failed", cls: "text-bad" },
 };
 
+/** Status as coloured text with a shape cue (dot or spinner), not a pill. */
 export function StatusBadge({ status }: { status: RunStatus }) {
   const s = STATUS[status];
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium ${s.cls}`}>
+    <span className={`inline-flex items-center gap-1.5 text-sm font-medium whitespace-nowrap ${s.cls}`}>
       {status === "running" ? (
-        <Loader2 aria-hidden className="size-3 animate-spin" />
+        <Loader2 aria-hidden className="size-3.5 animate-spin" />
       ) : (
-        <span aria-hidden className="size-1.5 rounded-full bg-current" />
+        <span aria-hidden className={`size-2 ${status === "failed" ? "rotate-45 rounded-[1px]" : "rounded-full"} bg-current`} />
       )}
       {s.label}
     </span>
@@ -64,7 +72,7 @@ export function StatusBadge({ status }: { status: RunStatus }) {
 export function Loading({ label = "Loading" }: { label?: string }) {
   return (
     <div role="status" className="flex items-center gap-2 px-5 py-10 text-sm text-muted">
-      <Loader2 aria-hidden className="size-4 animate-spin text-cyan" /> {label}…
+      <Loader2 aria-hidden className="size-4 animate-spin text-accent" /> {label}…
     </div>
   );
 }
@@ -88,10 +96,9 @@ export function ErrorState({ error, onRetry }: { error: Error; onRetry?: () => v
 
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center px-5 py-12 text-center">
-      <Inbox aria-hidden className="size-6 text-faint" />
-      <p className="mt-3 font-medium">{title}</p>
-      {children && <div className="mt-1 max-w-md text-sm text-muted">{children}</div>}
+    <div className="px-5 py-12 text-center">
+      <p className="font-medium">{title}</p>
+      {children && <div className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-muted">{children}</div>}
     </div>
   );
 }
@@ -115,7 +122,7 @@ export function Pager({
   const from = (page - 1) * pageSize + 1;
   const to = Math.min(page * pageSize, total);
   return (
-    <nav aria-label="Pagination" className="flex items-center justify-between gap-3 px-5 py-3 text-sm text-muted">
+    <nav aria-label="Pagination" className="flex items-center justify-between gap-3 border-t border-rule px-4 py-2.5 text-sm text-muted">
       <span>
         {from.toLocaleString("en-GB")}–{to.toLocaleString("en-GB")} of {total.toLocaleString("en-GB")} {noun}
       </span>
@@ -140,24 +147,37 @@ export function Figure({
   value,
   note,
   tone,
+  size = "md",
 }: {
   label: string;
   value: ReactNode;
   note?: ReactNode;
-  tone?: "ok" | "warn" | "bad" | "cyan";
+  tone?: "ok" | "warn" | "bad" | "accent";
+  size?: "md" | "lg";
 }) {
-  const toneCls = tone ? { ok: "text-ok", warn: "text-warn", bad: "text-bad", cyan: "text-cyan" }[tone] : "";
+  const toneCls = tone ? { ok: "text-ok", warn: "text-warn", bad: "text-bad", accent: "text-ink" }[tone] : "";
   return (
     <div className="min-w-0">
       <dt className="text-sm text-muted">{label}</dt>
-      <dd className={`mt-1 text-2xl font-semibold tabular-nums ${toneCls}`}>{value}</dd>
+      <dd className={`mt-1 font-semibold tabular-nums ${size === "lg" ? "text-[1.75rem] leading-tight" : "text-xl"} ${toneCls}`}>{value}</dd>
       {note && <dd className="mt-0.5 text-xs text-faint">{note}</dd>}
     </div>
   );
 }
 
-export function Meter({ rate, tone = "cyan", label }: { rate: number | null; tone?: "cyan" | "ok" | "warn" | "bad"; label: string }) {
-  const color = { cyan: "bg-cyan", ok: "bg-ok", warn: "bg-warn", bad: "bg-bad" }[tone];
+/** A row of figures separated by rules, without a box around each one. */
+export function FigureRow({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return (
+    <dl
+      className={`grid grid-cols-2 gap-y-6 border-y border-rule py-5 sm:grid-cols-3 xl:flex xl:divide-x xl:divide-rule [&>div]:xl:flex-1 [&>div]:xl:px-6 [&>div:first-child]:xl:pl-0 ${className}`}
+    >
+      {children}
+    </dl>
+  );
+}
+
+export function Meter({ rate, tone = "accent", label }: { rate: number | null; tone?: "accent" | "quiet" | "pass" | "ok" | "warn" | "bad"; label: string }) {
+  const color = { accent: "bg-accent", quiet: "bg-faint", pass: "bg-series-same", ok: "bg-ok", warn: "bg-series-changed", bad: "bg-bad" }[tone];
   const pctVal = rate === null ? 0 : Math.max(0, Math.min(1, rate)) * 100;
   return (
     <div
@@ -175,7 +195,7 @@ export function Meter({ rate, tone = "cyan", label }: { rate: number | null; ton
 
 export function rateTone(rate: number | null): "ok" | "warn" | "bad" | undefined {
   if (rate === null) return undefined;
-  if (rate >= 0.999) return "ok";
+  if (rate >= 0.999) return undefined; // complete is the expected case: no colour
   if (rate >= 0.95) return "warn";
   return "bad";
 }

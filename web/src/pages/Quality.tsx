@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { api } from "../api";
 import { RateColumns } from "../components/charts";
-import { Empty, ErrorState, Figure, Loading, Meter, PageHeader, Panel, rateTone } from "../components/ui";
+import { Empty, ErrorState, Figure, FigureRow, Loading, Meter, PageHeader, Panel, rateTone } from "../components/ui";
 import { dateTime, eventLabel, fieldLabel, int, pct } from "../format";
 import { useResource } from "../hooks";
 
@@ -29,31 +29,31 @@ export function QualityPage() {
       {d.products_total === 0 && d.runs.length === 0 ? (
         <Panel>
           <Empty title="No data to assess yet">
-            <Link className="text-cyan hover:underline" to="/sources">Run an extraction</Link> and quality metrics will be calculated from it.
+            <Link className="text-accent hover:underline" to="/app/sources">Run an extraction</Link> and quality metrics will be calculated from it.
           </Empty>
         </Panel>
       ) : (
         <>
-          <Panel className="mb-6" title="Latest full run" aside={latest ? <Link className="text-cyan hover:underline" to={`/runs/${latest.run_id}`}>Run #{latest.run_id}, {dateTime(latest.started_at)}</Link> : undefined}>
+          <Panel className="mb-10" bare title="Latest full run" aside={latest ? <Link className="text-accent hover:underline" to={`/app/runs/${latest.run_id}`}>Run #{latest.run_id}, {dateTime(latest.started_at)}</Link> : undefined}>
             {latest ? (
-              <dl className="grid grid-cols-2 gap-6 md:grid-cols-4">
+              <FigureRow>
                 <Figure label="Catalogue completeness" value={pct(latest.completeness_rate)} tone={rateTone(latest.completeness_rate)} note={latest.expected_records ? `Source lists ${int(latest.expected_records)} products` : undefined} />
                 <Figure label="Validation pass rate" value={pct(latest.validation_success_rate)} tone={rateTone(latest.validation_success_rate)} note={`${int(latest.records_valid)} of ${int(latest.records_extracted)} records`} />
                 <Figure label="Page fetch success" value={pct(latest.extraction_success_rate)} tone={rateTone(latest.extraction_success_rate)} note={`${int(latest.requests_failed)} failed requests`} />
                 <Figure label="Rejected records" value={int(latest.records_invalid + latest.parse_failures)} tone={latest.records_invalid + latest.parse_failures ? "bad" : undefined} note={`${int(latest.parse_failures)} unparseable pages`} />
-              </dl>
+              </FigureRow>
             ) : (
-              <p className="text-sm text-muted">Only sample runs so far. Completeness is measured on full runs.</p>
+              <p className="border-y border-rule py-5 text-sm text-muted">Only sample runs so far. Completeness is measured on full runs.</p>
             )}
           </Panel>
 
-          <div className="mb-6 grid gap-6 xl:grid-cols-2">
+          <div className="mb-10 grid gap-10 xl:grid-cols-2 xl:gap-8">
             <Panel title="Field completeness" aside={`${int(d.products_total)} products`}>
               <ul className="space-y-3.5">
                 {d.field_completeness.map((f) => (
-                  <li key={f.field} className="grid grid-cols-[130px_1fr_auto] items-center gap-4 text-sm">
+                  <li key={f.field} className="grid grid-cols-[minmax(0,130px)_1fr_150px] items-center gap-4 text-sm">
                     <span>{fieldLabel[f.field] ?? f.field}</span>
-                    <Meter rate={f.rate} tone={f.rate === null ? "cyan" : f.rate >= 0.999 ? "ok" : f.rate >= 0.95 ? "warn" : "bad"} label={`${fieldLabel[f.field] ?? f.field} completeness`} />
+                    <Meter rate={f.rate} tone={f.rate === null ? "quiet" : f.rate >= 0.999 ? "pass" : f.rate >= 0.95 ? "warn" : "bad"} label={`${fieldLabel[f.field] ?? f.field} completeness`} />
                     <span className="whitespace-nowrap text-right tabular-nums text-muted">
                       {pct(f.rate)} <span className="text-faint">({int(f.total - f.present)} missing)</span>
                     </span>
@@ -68,7 +68,7 @@ export function QualityPage() {
             <Panel title="Validation pass rate by run" aside="Last 20 completed runs">
               {d.runs.length ? (
                 <>
-                  <RateColumns items={d.runs.map((r) => ({ key: String(r.run_id), label: `#${r.run_id}`, rate: r.validation_success_rate, href: `/runs/${r.run_id}`, muted: r.sample }))} />
+                  <RateColumns items={d.runs.map((r) => ({ key: String(r.run_id), label: `#${r.run_id}`, rate: r.validation_success_rate, href: `/app/runs/${r.run_id}`, muted: r.sample }))} />
                   <p className="mt-3 text-xs text-faint">Faded columns are sample runs. Green is 100%, amber is 95% or more, red is below that.</p>
                 </>
               ) : (
@@ -77,7 +77,7 @@ export function QualityPage() {
             </Panel>
           </div>
 
-          <div className="grid gap-6 xl:grid-cols-[1fr_1.6fr]">
+          <div className="grid gap-10 xl:grid-cols-[1fr_1.6fr] xl:gap-8">
             <Panel title="Failures by type" aside={`${int(totalRejections)} across all runs`}>
               {d.rejections_by_type.length === 0 ? (
                 <p className="text-sm text-muted">No fetch, parse, validation or save failures have been recorded.</p>

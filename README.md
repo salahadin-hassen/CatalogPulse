@@ -3,7 +3,7 @@
 Allowlisted web catalogue extraction with validation, de-duplication, price and
 availability history, honest run metrics, and a dashboard to run and inspect it all.
 
-![Overview of the CatalogPulse dashboard with real run data](docs/assets/overview.png)
+![The CatalogPulse product page: the live catalogue drawn as its 50 categories, above live figures from the instance](docs/assets/landing.png)
 
 CatalogPulse is a portfolio project built the way client data-extraction work should
 be: complete extraction, validated records, no duplicates, a history of what changed,
@@ -27,7 +27,10 @@ and an explicit account of every failure. It runs against two public practice si
 - **Reports honestly**: each run is `succeeded`, `partial` or `failed` from what actually
   happened: failed requests, parse and validation failures, broken pagination, and a
   completeness check against the total the source itself announces.
-- **Dashboard**: start a run and watch it live, browse runs and their events, search and
+- **Product site and dashboard**: a public landing page at `/` explains the product with live
+  figures from the instance; its hero image is the live catalogue itself, drawn as its 50
+  categories. The dashboard at `/app` has light and dark themes that follow the system setting,
+  with a toggle that is remembered. The dashboard at `/app` lets you start a run and watch it live, browse runs and their events, search and
   filter products, see each product's history, follow price and stock changes, check
   data quality, and download CSV or JSON.
 - **JavaScript-rendered extraction**: a separate Playwright connector for pages whose
@@ -108,7 +111,7 @@ boundaries) and [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md) (what was built, what w
 | Validation | Pydantic v2 |
 | Storage | PostgreSQL, SQLAlchemy 2, Alembic, psycopg 3 |
 | API | FastAPI, Uvicorn |
-| Dashboard | React 19, TypeScript, Vite, Tailwind CSS 4, Lucide icons, hand-drawn SVG charts |
+| Dashboard | React 19, TypeScript, Vite, Tailwind CSS 4, Lucide icons, hand-drawn SVG charts; Instrument Sans, bundled locally |
 | Tests | pytest (+ coverage), Vitest + Testing Library, Playwright |
 | CI | GitHub Actions (backend with PostgreSQL service and Chromium, frontend) |
 
@@ -152,13 +155,16 @@ machine this was built on has no Docker. The verified path is `scripts/dev-db.sh
 
 ```bash
 (cd web && npm ci && npm run build)   # build the dashboard once
-.venv/bin/catalogpulse serve          # dashboard + API on http://127.0.0.1:8100, OpenAPI at /docs
+.venv/bin/catalogpulse serve          # http://127.0.0.1:8100: product page at /, dashboard at /app, OpenAPI at /docs
 ```
 
 For frontend work with hot reload, keep `serve` running and run `cd web && npm run dev`
 (http://localhost:5180, proxies `/api`).
 
-![Run detail for a full catalogue run](docs/assets/run-detail.png)
+Dashboard URLs from earlier versions (`/runs/7`, `/products?…`) redirect to their `/app`
+equivalents.
+
+![The dashboard overview on real run data](docs/assets/overview.png)
 
 ### Execution model and limits
 
@@ -204,7 +210,7 @@ A full catalogue run sends about 1,051 requests and takes roughly 5 minutes.
 
 ### Exports
 
-- **Dashboard**: CSV and JSON buttons on Product explorer and Price monitoring download
+- **Dashboard** (`/app`): CSV and JSON buttons on Product explorer and Price monitoring download
   exactly what the current filters show.
 - **API**: `/api/exports/...` as above (up to 50,000 rows per download). CSV text cells that
   a spreadsheet would treat as formulas are prefixed with `'`.
@@ -220,7 +226,7 @@ recorded changes, and the first page of the live quotes run.
 ```bash
 .venv/bin/pytest --cov                    # 136 tests; uses the catalogpulse_test database
 .venv/bin/ruff check src tests migrations
-cd web && npx tsc -b && npm test && npm run build
+cd web && npx tsc -b && npm test && npm run build   # 23 frontend tests
 ```
 
 - **No test touches the network.** Parsers run on pages saved from the real sites
@@ -291,13 +297,16 @@ cd web && npx tsc -b && npm test && npm run build
 
 ## Screenshots
 
-All taken from the running application on real data (2026-11-28).
+All taken from the running application on real data (2026-11-28). The product page's
+screenshots in `web/public/product/` (dark) and `web/public/product/light/` are captures of the same kind.
 
 | | |
 |---|---|
 | ![Data sources](docs/assets/data-sources.png) Data sources | ![Product explorer](docs/assets/product-explorer.png) Product explorer |
 | ![Product detail](docs/assets/product-detail.png) Product detail | ![Price monitoring](docs/assets/price-monitoring.png) Price monitoring |
 | ![Data quality](docs/assets/data-quality.png) Data quality | ![Run detail](docs/assets/run-detail.png) Run detail |
+| ![Overview](docs/assets/overview.png) Dashboard overview | ![Product page](docs/assets/landing.png) Product page |
+| ![Overview, light theme](docs/assets/overview-light.png) Overview, light theme | |
 
 A 90-second walkthrough script is in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
 
@@ -315,7 +324,8 @@ src/catalogpulse/
   browser/                Playwright connector for quotes.toscrape.com/js/ + JSON/CSV output
   csvsafe.py              CSV formula-injection guard shared by exports
   cli.py                  migrate | sources | run | runs | report | changes | quotes | serve
-web/                      React dashboard (src/), unit tests (src/test/), Playwright e2e (e2e/)
+web/                      React app: product page (/) and dashboard (/app) in src/, unit tests in
+                          src/test/, Playwright e2e in e2e/, product screenshots in public/product/
 migrations/               Alembic (0001 initial schema)
 tests/                    pytest suite and fixtures
 docs/                     spec, build plan, demo script, screenshots, sample exports

@@ -1,14 +1,15 @@
 # CatalogPulse: 90-second demo
 
 For recording a screen capture. The dashboard should already have data from earlier runs
-(at least one full run). Start it with `catalogpulse serve` and open http://127.0.0.1:8100.
+(at least one full run). Start it with `catalogpulse serve` and open http://127.0.0.1:8100,
+the product page; **Open dashboard** goes to `/app`.
 
 Use a **sample** run on camera: a full run takes about 5 minutes. Timings are cumulative.
 
 ---
 
 **0:00–0:10 · Overview**
-Show the Overview page.
+From the product page, click **Open dashboard**.
 > "CatalogPulse extracts a product catalogue, validates every record and keeps a history
 > of each product. Everything on this screen comes from the database: a thousand products,
 > every observation, and every run."

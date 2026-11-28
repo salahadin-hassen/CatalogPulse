@@ -96,13 +96,13 @@ export function ChangesPage() {
                     return (
                       <tr key={c.snapshot_id}>
                         <td className="max-w-[360px]">
-                          <Link to={`/products/${c.product_id}`} className="font-medium hover:text-cyan">
+                          <Link to={`/app/products/${c.product_id}`} className="font-medium hover:text-accent">
                             {c.title}
                           </Link>
                           <span className="block text-xs text-faint">{c.category}</span>
                         </td>
                         <td>
-                          <Link to={`/runs/${c.run_id}`} className="text-cyan hover:underline">
+                          <Link to={`/app/runs/${c.run_id}`} className="text-accent hover:underline">
                             #{c.run_id}
                           </Link>
                         </td>

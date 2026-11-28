@@ -23,7 +23,7 @@ function Stars({ n }: { n: number | null }) {
 }
 
 function AvailabilityTag({ value, qty }: { value: string; qty?: number | null }) {
-  const cls = value === "in_stock" ? "text-ok" : value === "out_of_stock" ? "text-bad" : "text-muted";
+  const cls = value === "in_stock" ? "text-ink" : value === "out_of_stock" ? "text-bad" : "text-muted";
   return (
     <span className={cls}>
       {availabilityLabel[value] ?? value}
@@ -76,7 +76,7 @@ export function ProductsPage() {
 
       <form
         role="search"
-        className="mb-4 grid gap-3 rounded-lg border border-rule bg-panel p-4 md:grid-cols-2 xl:grid-cols-[2fr_1.2fr_1fr_0.7fr_0.7fr_0.9fr_auto]"
+        className="mb-5 grid gap-3 md:grid-cols-2 xl:grid-cols-[2fr_1.2fr_1fr_0.7fr_0.7fr_0.9fr_auto]"
         onSubmit={(e) => {
           e.preventDefault();
           update({ q: q.trim() || undefined });
@@ -139,7 +139,7 @@ export function ProductsPage() {
           <Loading label="Loading products" />
         ) : products.data.total === 0 ? (
           <Empty title={active ? "No products match these filters" : "No products stored yet"}>
-            {active ? "Loosen or clear the filters." : <Link className="text-cyan hover:underline" to="/sources">Run an extraction to collect products.</Link>}
+            {active ? "Loosen or clear the filters." : <Link className="text-accent hover:underline" to="/app/sources">Run an extraction to collect products.</Link>}
           </Empty>
         ) : (
           <div className={products.loading ? "opacity-60 transition-opacity" : ""} aria-busy={products.loading}>
@@ -159,7 +159,7 @@ export function ProductsPage() {
                   {products.data.items.map((p) => (
                     <tr key={p.id}>
                       <td className="max-w-[420px]">
-                        <Link to={`/products/${p.id}`} className="flex items-center gap-3 hover:text-cyan">
+                        <Link to={`/app/products/${p.id}`} className="flex items-center gap-3 hover:text-accent">
                           {p.image_url ? (
                             <img src={p.image_url} alt="" loading="lazy" className="h-10 w-7 shrink-0 rounded-sm bg-raised object-cover" />
                           ) : (
@@ -239,14 +239,14 @@ export function ProductDetailPage() {
   return (
     <>
       <p className="mb-3 text-sm">
-        <Link to="/products" className="text-muted hover:text-cyan">
+        <Link to="/app/products" className="text-muted hover:text-accent">
           Product explorer
         </Link>
       </p>
       <div className="mb-7 flex flex-wrap gap-6">
         {p.image_url && <img src={p.image_url} alt={`Cover of ${p.title}`} className="h-44 w-auto rounded-md border border-rule bg-raised" />}
         <div className="min-w-0 max-w-2xl flex-1">
-          <h1 className="text-display font-semibold">{p.title}</h1>
+          <h1 className="text-[2.25rem] leading-tight font-semibold tracking-[-0.03em]">{p.title}</h1>
           <p className="mt-2 text-muted">
             {p.category ?? "Uncategorised"}, UPC {p.external_id}
           </p>
@@ -256,13 +256,13 @@ export function ProductDetailPage() {
             <Figure label="Rating" value={<Stars n={p.rating} />} />
             <Figure label="Observations" value={int(p.history.length)} note={`First seen in run #${p.first_seen_run_id ?? "—"}`} />
           </dl>
-          <a href={p.product_url} target="_blank" rel="noreferrer" className="mt-5 inline-flex items-center gap-1.5 text-sm text-cyan hover:underline">
+          <a href={p.product_url} target="_blank" rel="noreferrer" className="mt-5 inline-flex items-center gap-1.5 text-sm text-accent hover:underline">
             View the source page <ExternalLink aria-hidden className="size-3.5" />
           </a>
         </div>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
+      <div className="grid gap-10 xl:grid-cols-[1fr_1fr] xl:gap-8">
         <Panel title="Price by run" aside={first ? `${p.history.length} observations since ${dateTime(first.observed_at)}` : undefined}>
           {p.history.length ? <PriceHistory history={p.history} currency={p.currency} /> : <Empty title="No observations recorded" />}
           {p.history.length > 0 && changes.length === 0 && <p className="mt-3 text-sm text-muted">The price and stock status have not changed across any run.</p>}
@@ -285,16 +285,16 @@ export function ProductDetailPage() {
                   return (
                     <tr key={h.run_id}>
                       <td>
-                        <Link to={`/runs/${h.run_id}`} className="text-cyan hover:underline">
+                        <Link to={`/app/runs/${h.run_id}`} className="text-accent hover:underline">
                           #{h.run_id}
                         </Link>
                       </td>
                       <td className="whitespace-nowrap text-muted">{dateTime(h.observed_at)}</td>
                       <td className="text-right tabular-nums">{money(h.price, h.currency)}</td>
-                      <td><AvailabilityTag value={h.availability} qty={h.stock_quantity} /></td>
-                      <td className="text-sm">
+                      <td className="whitespace-nowrap"><AvailabilityTag value={h.availability} qty={h.stock_quantity} /></td>
+                      <td className="whitespace-nowrap text-sm">
                         {h.changed_fields.includes("__new__") ? (
-                          <span className="text-cyan">First seen</span>
+                          <span className="text-accent">First seen</span>
                         ) : h.changed_fields.length === 0 ? (
                           <span className="text-faint">No change</span>
                         ) : (
@@ -319,7 +319,7 @@ export function ProductDetailPage() {
       </div>
 
       {p.description && (
-        <Panel title="Description" className="mt-6">
+        <Panel title="Description" className="mt-10">
           <p className="max-w-[72ch] leading-relaxed text-muted">{p.description}</p>
         </Panel>
       )}

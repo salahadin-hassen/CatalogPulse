@@ -2,7 +2,7 @@ import { ArrowDownRight, ArrowUpRight, Play } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
 import { RunTimeline } from "../components/charts";
-import { Empty, ErrorState, Figure, Loading, PageHeader, Panel, StatusBadge } from "../components/ui";
+import { Empty, ErrorState, Figure, FigureRow, Loading, PageHeader, Panel, StatusBadge } from "../components/ui";
 import { availabilityLabel, dateTime, duration, int, money, relative, signedMoney } from "../format";
 import { useResource } from "../hooks";
 
@@ -32,7 +32,7 @@ export function OverviewPage() {
         <Panel>
           <Empty title="No extraction has run yet">
             <p>Start a run from Data sources. Products, run metrics and price history will show here once data has been collected.</p>
-            <Link to="/sources" className="btn-primary mt-4">
+            <Link to="/app/sources" className="btn-primary mt-4">
               <Play aria-hidden className="size-4" /> Go to data sources
             </Link>
           </Empty>
@@ -55,23 +55,23 @@ export function OverviewPage() {
           ) : undefined
         }
         actions={
-          <Link to="/sources" className="btn-primary">
+          <Link to="/app/sources" className="btn-primary">
             <Play aria-hidden className="size-4" /> Start extraction
           </Link>
         }
       />
 
-      <dl className="mb-6 grid grid-cols-2 gap-x-8 gap-y-6 rounded-lg border border-rule bg-panel px-6 py-5 md:grid-cols-3 xl:grid-cols-6">
+      <FigureRow className="mb-10 border-t-0 pt-0">
         <Figure label="Products tracked" value={int(d.products_total)} note={`${int(d.categories_total)} categories`} />
         <Figure label="In stock" value={int(d.products_in_stock)} note={`${int(d.products_total - d.products_in_stock)} not in stock`} />
         <Figure label="Average price" value={d.avg_price ? money(d.avg_price, d.currency) : "—"} note={d.currency ? `Across all products, ${d.currency}` : "Mixed currencies"} />
         <Figure label="Price changes" value={int(d.price_changes_total)} note="Detected across all runs" tone={d.price_changes_total ? "warn" : undefined} />
         <Figure label="Stock changes" value={int(d.availability_changes_total)} note="Availability flips" tone={d.availability_changes_total ? "warn" : undefined} />
         <Figure label="Observations" value={int(d.snapshots_total)} note={`From ${int(d.runs_total)} runs`} />
-      </dl>
+      </FigureRow>
 
       <Panel
-        className="mb-6"
+        className="mb-10"
         title="Run timeline"
         aside={
           <span>
@@ -80,7 +80,7 @@ export function OverviewPage() {
         }
       >
         {active && live.data && (
-          <Link to={`/runs/${active.id}`} className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border border-cyan/30 bg-cyan/[0.07] px-4 py-3 text-sm">
+          <Link to={`/app/runs/${active.id}`} className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border border-accent/30 bg-accent/[0.07] px-4 py-3 text-sm">
             <StatusBadge status="running" />
             <span>
               Run #{active.id}: {int(live.data.pages_fetched)} of {int(live.data.pages_discovered)} pages fetched,{" "}
@@ -96,8 +96,8 @@ export function OverviewPage() {
         )}
       </Panel>
 
-      <div className="grid gap-6 xl:grid-cols-[1.25fr_1fr]">
-        <Panel title="Recent runs" aside={<Link className="text-cyan hover:underline" to="/runs">All runs</Link>} flush>
+      <div className="grid gap-10 xl:grid-cols-[1.55fr_1fr] xl:gap-8">
+        <Panel title="Recent runs" aside={<Link className="text-accent hover:underline" to="/app/runs">All runs</Link>} flush>
           <div className="overflow-x-auto">
             <table className="table-cp">
               <thead>
@@ -114,18 +114,18 @@ export function OverviewPage() {
               <tbody>
                 {d.recent_runs.map((r) => (
                   <tr key={r.id}>
-                    <td>
-                      <Link className="font-medium text-cyan hover:underline" to={`/runs/${r.id}`}>
+                    <td className="whitespace-nowrap">
+                      <Link className="font-medium text-accent hover:underline" to={`/app/runs/${r.id}`}>
                         #{r.id}
                       </Link>
                       {r.sample && <span className="ml-2 text-xs text-faint">sample</span>}
                     </td>
                     <td><StatusBadge status={r.status} /></td>
-                    <td className="text-muted">{dateTime(r.started_at)}</td>
+                    <td className="whitespace-nowrap text-muted">{dateTime(r.started_at)}</td>
                     <td className="text-right tabular-nums">{int(r.records_valid)}</td>
                     <td className="text-right tabular-nums">{int(r.records_inserted)}</td>
                     <td className="text-right tabular-nums">{int(r.records_updated)}</td>
-                    <td className="text-right tabular-nums text-muted">{duration(r.duration_ms)}</td>
+                    <td className="whitespace-nowrap text-right tabular-nums text-muted">{duration(r.duration_ms)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -133,7 +133,7 @@ export function OverviewPage() {
           </div>
         </Panel>
 
-        <Panel title="Latest changes" aside={<Link className="text-cyan hover:underline" to="/changes">Price monitoring</Link>} flush>
+        <Panel title="Latest changes" aside={<Link className="text-accent hover:underline" to="/app/changes">Price monitoring</Link>} flush>
           {d.recent_changes.length === 0 ? (
             <Empty title="No changes detected yet">Changes appear when a later run sees a different price or stock status than the run before it.</Empty>
           ) : (
@@ -149,7 +149,7 @@ export function OverviewPage() {
                       <span aria-hidden className="mt-1.5 size-2 rounded-full bg-warn" />
                     )}
                     <div className="min-w-0 flex-1">
-                      <Link to={`/products/${c.product_id}`} className="block truncate font-medium hover:text-cyan">
+                      <Link to={`/app/products/${c.product_id}`} className="block truncate font-medium hover:text-accent">
                         {c.title}
                       </Link>
                       <p className="text-sm text-muted">
