@@ -16,11 +16,13 @@ describe("Landing page", () => {
     expect(within(nav).getByRole("link", { name: "How it works" })).toHaveAttribute("href", "#how");
     expect(within(nav).getByRole("link", { name: "Engineering" })).toHaveAttribute("href", "#engineering");
     expect(screen.getByRole("link", { name: /Open dashboard/ })).toHaveAttribute("href", "/app");
-    const open = screen.getAllByRole("link", { name: "Open the dashboard" });
-    expect(open.length).toBe(3); // hero, the first "try it" step, closing
-    for (const link of open) expect(link).toHaveAttribute("href", "/app");
+    // one "open dashboard" action, in the header; every other link goes somewhere specific
+    expect(screen.getAllByRole("link", { name: /open (the )?dashboard/i })).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "Run a live extraction" })).toHaveAttribute("href", "/app/sources");
     expect(screen.getByRole("link", { name: "See how it works" })).toHaveAttribute("href", "#how");
-    expect(screen.getByRole("link", { name: "Go to data sources" })).toHaveAttribute("href", "/app/sources");
+    expect(screen.getByRole("link", { name: "Start a sample run" })).toHaveAttribute("href", "/app/sources");
+    expect(screen.getByRole("link", { name: "See all runs" })).toHaveAttribute("href", "/app/runs");
+    expect(screen.getByRole("link", { name: "Browse the products" })).toHaveAttribute("href", "/app/products");
     expect(screen.getByRole("heading", { name: "Demonstrated in the open" })).toBeInTheDocument();
   });
 

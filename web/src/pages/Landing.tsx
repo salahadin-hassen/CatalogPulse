@@ -190,8 +190,8 @@ function Hero({ instance }: { instance: Instance }) {
             missed.
           </p>
           <div className="rise mt-10 flex flex-wrap items-center gap-x-7 gap-y-5" style={{ animationDelay: "180ms" }}>
-            <Link to="/app" className="rounded-lg bg-coral px-6 py-3.5 text-[15px] font-semibold text-white transition-colors hover:bg-coral-deep">
-              Open the dashboard
+            <Link to="/app/sources" className="rounded-lg bg-coral px-6 py-3.5 text-[15px] font-semibold text-white transition-colors hover:bg-coral-deep">
+              Run a live extraction
             </Link>
             <a href="#how" className="group inline-flex items-center gap-1.5 text-[15px] font-medium text-muted transition-colors hover:text-ink">
               See how it works
@@ -395,10 +395,7 @@ function ProductView() {
       <div className={`${WRAP} py-20 md:py-28`}>
         <img src="/product/light/overview.png" width={1440} height={900} alt="The CatalogPulse dashboard: products tracked, run timeline, recent runs and latest changes" className="block h-auto w-full" />
         <p className="mt-5 text-center text-[15px] text-faint">
-          The dashboard, running on its own data.{" "}
-          <Link to="/app" className="text-muted underline decoration-rule-strong underline-offset-4 hover:text-ink">
-            Open it
-          </Link>
+          The dashboard, running on its own data.
         </p>
       </div>
     </section>
@@ -498,16 +495,21 @@ function Practice() {
 /** A three-step path into the product for a first-time visitor. */
 function TryIt({ run }: { run: RunDetail | null }) {
   const steps: { title: string; text: string; to: string; action: string }[] = [
-    { title: "Open the dashboard", text: "See the catalogue, every run and what changed, read from the database.", to: "/app", action: "Open the dashboard" },
     {
-      title: "Start a sample run",
+      title: "Start a run",
       text: "In Data sources, choose a one-page sample and start it. It finishes in about ten seconds; a full run takes about five minutes.",
       to: "/app/sources",
-      action: "Go to data sources",
+      action: "Start a sample run",
     },
     {
-      title: "Follow the data",
-      text: run ? `Open the run to see every page and record, then browse the ${int(run.records_valid)} products it validated.` : "Open the run to see every page and record, then browse the products.",
+      title: "Watch it finish",
+      text: "The run's page updates live: pages fetched, records validated and stored, and anything that went wrong.",
+      to: "/app/runs",
+      action: "See all runs",
+    },
+    {
+      title: "Explore the records",
+      text: run ? `Search, filter and export the ${int(run.records_valid)} products, and open any one to see its history.` : "Search, filter and export the products, and open any one to see its history.",
       to: "/app/products",
       action: "Browse the products",
     },
@@ -537,11 +539,11 @@ function Closing() {
         <h2 id="closing-title" className="text-balance text-[clamp(2.6rem,1.6rem+3vw,4.4rem)] font-semibold leading-[1.0] tracking-[-0.04em]">
           Reliable data, run after run.
         </h2>
-        <div className="mt-10 flex flex-wrap items-center justify-center gap-x-10 gap-y-5">
-          <Link to="/app" className="rounded-lg bg-coral px-7 py-3.5 text-[15px] font-semibold text-white transition-colors hover:bg-coral-deep">
-            Open the dashboard
-          </Link>
-          <a href={REPO_URL} target="_blank" rel="noreferrer" className="font-medium border-b border-rule-strong pb-1 text-[15px] text-muted transition-colors hover:border-ink hover:text-ink">
+        <p className="mx-auto mt-5 max-w-[46ch] text-pretty text-[18px] leading-[1.6] text-muted">
+          The code, tests and documentation are open: see how every number on this page is produced.
+        </p>
+        <div className="mt-10 flex justify-center">
+          <a href={REPO_URL} target="_blank" rel="noreferrer" className="rounded-lg bg-coral px-7 py-3.5 text-[15px] font-semibold text-white transition-colors hover:bg-coral-deep">
             Read the source code
           </a>
         </div>
@@ -557,7 +559,7 @@ function Footer() {
         <div>
           <p className="font-medium text-[13px] font-semibold">Dashboard</p>
           <Link to="/app" className="mt-1 block text-[16px] text-muted hover:text-ink">
-            Open the app
+            Overview
           </Link>
         </div>
         <div>
